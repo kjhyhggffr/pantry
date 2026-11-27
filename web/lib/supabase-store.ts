@@ -16,7 +16,8 @@ export function getStore(): Store {
   return cached;
 }
 
-function adminClient(): SupabaseClient {
+/** Service-role client. Server-only: it bypasses row-level security. */
+export function adminClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {

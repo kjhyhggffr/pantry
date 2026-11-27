@@ -84,8 +84,16 @@ Add these two yourself (see `web/.env.example`):
 Redeploy after adding them. Every build runs `scripts/setup-db.mjs` first,
 which applies any new migration and creates a confirmed Supabase Auth account
 for each address in `ALLOWED_EMAILS`, so the magic link has someone to go to.
-Open the deployment URL, ask for a link, and you should land on an empty
-dashboard.
+(The login page also creates a missing account on demand, so a later edit to
+`ALLOWED_EMAILS` needs no rebuild, though a Vercel env var change still only
+reaches a new deployment.) Open the deployment URL, ask for a link, and you
+should land on an empty dashboard.
+
+If no email arrives, the login page now says why. Supabase's built-in mailer
+sends only a couple of emails an hour and only to members of the Supabase
+project's team, so set up custom SMTP (Authentication > Emails > SMTP Settings)
+for anyone else. A Free-plan Supabase project that sees no activity for a week
+is paused; resume it from the Supabase dashboard.
 
 ### 4. The listener
 
