@@ -25,7 +25,14 @@ function asErrorLike(error: unknown): ErrorLike {
 export function classifySendError(error: unknown): SendFailure {
   const { name = '', message = '', status, code = '' } = asErrorLike(error);
 
-  if (status === 429 || /rate_limit/.test(code) || /rate limit/i.test(message)) return 'rate-limit';
+  // Supabase's per-address cooldown says "For security purposes, you can only request this after N seconds".
+  if (
+    status === 429 ||
+    /rate_limit/.test(code) ||
+    /rate limit|only request this after \d+ seconds?/i.test(message)
+  ) {
+    return 'rate-limit';
+  }
 
   // Supabase's built-in mailer only delivers to members of the project's team.
   if (code === 'email_address_not_authorized' || /address not authori[sz]ed/i.test(message)) {
@@ -51,7 +58,8 @@ export function isAlreadyRegistered(error: unknown): boolean {
 }
 
 const MESSAGES: Record<SendFailure, string> = {
-  'rate-limit': 'Too many sign-in emails were sent. Wait an hour and try again.',
+  'rate-limit':
+    'Too many sign-in emails were requested. Wait a minute and try again; if it still fails, wait an hour.',
   'not-authorized':
     "The sign-in email was refused: Supabase's built-in mailer only sends to members of the " +
     'project team. Set up custom SMTP in Supabase (Authentication > Emails > SMTP Settings).',
