@@ -7,6 +7,7 @@
  */
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 
 import { renameProduct } from '@/lib/openfoodfacts';
 import { recordScan, undoLastScan } from '@/lib/pantry';
@@ -14,6 +15,7 @@ import { requireUser } from '@/lib/supabase-auth';
 import { getStore } from '@/lib/supabase-store';
 import type { CartStatus } from '@/lib/store';
 import type { Mode } from '@/lib/codes';
+import { MANUAL_MODE_COOKIE } from '@/lib/manual-mode';
 
 export async function renameProductAction(formData: FormData): Promise<void> {
   await requireUser();
@@ -31,6 +33,16 @@ export async function manualScanAction(formData: FormData): Promise<void> {
   await requireUser();
   const barcode = String(formData.get('barcode') ?? '').trim();
   const mode = (String(formData.get('mode') ?? 'in') === 'out' ? 'out' : 'in') as Mode;
+
+  // Remember the chosen direction so the dropdown stays on it until it is
+  // changed by hand, instead of snapping back to "in" after every entry.
+  (await cookies()).set(MANUAL_MODE_COOKIE, mode, {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: 'lax',
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+  });
 
   if (!barcode) return;
 

@@ -4,8 +4,10 @@
  * reach. Server-rendered straight off the database on every load.
  */
 
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 
+import { MANUAL_MODE_COOKIE, parseManualMode } from '@/lib/manual-mode';
 import { UNKNOWN_PREFIX } from '@/lib/openfoodfacts';
 import { requireUser } from '@/lib/supabase-auth';
 import { getStore } from '@/lib/supabase-store';
@@ -22,6 +24,7 @@ export const revalidate = 0;
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  const manualMode = parseManualMode((await cookies()).get(MANUAL_MODE_COOKIE)?.value);
 
   let pantry: PantryItem[] = [];
   let pending: CartItem[] = [];
@@ -189,11 +192,13 @@ export default async function DashboardPage() {
           <h2>Type a barcode</h2>
           <p className="muted">For when the scanner is in the other room.</p>
           <form action={manualScanAction} className="manual">
-            <input name="barcode" placeholder="5900512300108" required />
-            <select name="mode" defaultValue="in">
+            {/* key: remount on change so React's post-submit form reset
+                lands on the remembered direction, not the first option. */}
+            <select name="mode" defaultValue={manualMode} key={manualMode}>
               <option value="in">Into the pantry</option>
               <option value="out">Out to the cart</option>
             </select>
+            <input name="barcode" placeholder="5900512300108" required />
             <button type="submit" className="button">
               Record
             </button>
