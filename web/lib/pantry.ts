@@ -161,6 +161,23 @@ export async function undoLastScan(store: Store): Promise<UndoResult | NothingTo
   };
 }
 
+/**
+ * Remove an item from the pantry entirely, e.g. a mistaken scan that sits in
+ * "Needs a name". Any pending Frisco order for it is cancelled so it is not
+ * bought. The scan history is kept, and the product placeholder stays, so a
+ * later scan of the same barcode just starts it again at zero.
+ */
+export async function deletePantryItem(store: Store, barcode: string): Promise<void> {
+  const pending = await store.getPendingCartItem(barcode);
+  if (pending) {
+    await store.updateCartItem(pending.id, {
+      status: 'cancelled',
+      note: 'deleted from the dashboard',
+    });
+  }
+  await store.deletePantryItem(barcode);
+}
+
 /** Take one unit back off the pending cart row, cancelling it at zero. */
 async function unqueueFromCart(store: Store, barcode: string): Promise<void> {
   const pending = await store.getPendingCartItem(barcode);

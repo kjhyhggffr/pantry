@@ -24,6 +24,9 @@ export class MemoryStore implements Store {
     if (item.qty < 0) throw new Error('qty check constraint violated');
     this.pantry.set(item.barcode, clone(item));
   }
+  async deletePantryItem(barcode: string) {
+    this.pantry.delete(barcode);
+  }
   async listPantry() {
     return [...this.pantry.values()].map(clone);
   }

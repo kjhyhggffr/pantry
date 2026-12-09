@@ -61,6 +61,10 @@ class SupabaseStore implements Store {
     check(await this.db.from('pantry').upsert(item));
   }
 
+  async deletePantryItem(barcode: string) {
+    check(await this.db.from('pantry').delete().eq('barcode', barcode));
+  }
+
   async listPantry() {
     return check(
       await this.db.from('pantry').select('*').order('last_seen', { ascending: false }),

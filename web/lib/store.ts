@@ -58,6 +58,7 @@ export interface Store {
 
   getPantryItem(barcode: string): Promise<PantryItem | null>;
   upsertPantryItem(item: PantryItem): Promise<void>;
+  deletePantryItem(barcode: string): Promise<void>;
   listPantry(): Promise<PantryItem[]>;
 
   appendLog(entry: Omit<LogEntry, 'id' | 'undone_at'>): Promise<void>;

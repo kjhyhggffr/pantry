@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
 import { renameProduct } from '../lib/openfoodfacts';
-import { recordScan, undoLastScan } from '../lib/pantry';
+import { deletePantryItem, recordScan, undoLastScan } from '../lib/pantry';
 import { MemoryStore, fakeOpenFoodFacts } from './memory-store';
 
 const PASSATA = '5900512300108';
@@ -142,6 +142,33 @@ describe('undoLastScan', () => {
     assert.equal(store.pantry.get(PASSATA)!.qty, 0);
     const third = await undoLastScan(store);
     assert.equal(third.undone, false);
+  });
+});
+
+describe('deletePantryItem', () => {
+  test('removes the item and cancels its pending cart row', async () => {
+    await scan(MYSTERY, 'in');
+    await scan(MYSTERY, 'out');
+    await deletePantryItem(store, MYSTERY);
+    assert.equal(store.pantry.has(MYSTERY), false);
+    assert.equal(store.cart[0].status, 'cancelled');
+    assert.deepEqual(await store.listPendingCart(), []);
+    assert.equal(store.log.length, 2);
+  });
+
+  test('a later scan of the same barcode starts again at one', async () => {
+    await scan(MYSTERY, 'in');
+    await scan(MYSTERY, 'in');
+    await deletePantryItem(store, MYSTERY);
+    const result = await scan(MYSTERY, 'in');
+    assert.equal(result.qty, 1);
+  });
+
+  test('undo after a delete does not bring the item back', async () => {
+    await scan(MYSTERY, 'in');
+    await deletePantryItem(store, MYSTERY);
+    await undoLastScan(store);
+    assert.equal(store.pantry.has(MYSTERY), false);
   });
 });
 

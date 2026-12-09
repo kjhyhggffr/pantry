@@ -13,6 +13,7 @@ import { requireUser } from '@/lib/supabase-auth';
 import { getStore } from '@/lib/supabase-store';
 import type { CartItem, LogEntry, PantryItem } from '@/lib/store';
 import {
+  deleteItemAction,
   manualScanAction,
   renameProductAction,
   setQueueStatusAction,
@@ -151,6 +152,15 @@ export default async function DashboardPage() {
                   <input name="brand" placeholder="Brand (optional)" />
                   <button type="submit" className="button small">
                     Save
+                  </button>
+                  <button
+                    type="submit"
+                    formAction={deleteItemAction}
+                    formNoValidate
+                    className="button small ghost"
+                    title="Remove this item from the pantry"
+                  >
+                    Delete
                   </button>
                 </form>
               </li>
