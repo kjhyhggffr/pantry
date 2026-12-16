@@ -184,4 +184,30 @@ describe('renameProduct', () => {
     assert.equal(result.name, 'Chickpeas');
     assert.equal(result.unknownProduct, false);
   });
+
+  test('renames a product Open Food Facts recognized, keeping its size', async () => {
+    await scan(PASSATA, 'in');
+    await renameProduct(store, PASSATA, 'Tomato passata', 'Łowicz');
+    assert.deepEqual(store.products.get(PASSATA), {
+      barcode: PASSATA,
+      name: 'Tomato passata',
+      brand: 'Łowicz',
+      size: '500 g',
+      image_url: '',
+      source: 'manual',
+    });
+    assert.equal(store.pantry.get(PASSATA)?.name, 'Tomato passata');
+    assert.equal(store.pantry.get(PASSATA)?.size, '500 g');
+    // Later scans keep the manual name and do not go back to Open Food Facts.
+    const result = await scan(PASSATA, 'in');
+    assert.equal(result.name, 'Tomato passata');
+    assert.equal(result.qty, 2);
+    assert.equal(off.calls.length, 1);
+  });
+
+  test('an explicit size still replaces the old one', async () => {
+    await scan(PASSATA, 'in');
+    await renameProduct(store, PASSATA, 'Passata', 'Łowicz', '700 g');
+    assert.equal(store.pantry.get(PASSATA)?.size, '700 g');
+  });
 });

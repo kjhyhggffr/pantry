@@ -81,28 +81,34 @@ async function fetchFromOpenFoodFacts(
   }
 }
 
-/** Rename a cached product, e.g. from the dashboard's unknown-items list. */
+/**
+ * Rename a cached product, whether it was unknown or Open Food Facts named it
+ * badly. Saved as a manual entry, so later scans use the new name. Leaving
+ * out `size` keeps the one already known: the dashboard only edits name and
+ * brand, and renaming should not wipe "500 g".
+ */
 export async function renameProduct(
   store: Store,
   barcode: string,
   name: string,
   brand = '',
-  size = '',
+  size?: string,
 ): Promise<void> {
   const hit = await store.getProduct(barcode);
+  const pantryHit = await store.getPantryItem(barcode);
+  const nextSize = size ?? hit?.size ?? pantryHit?.size ?? '';
 
   await store.upsertProduct({
     barcode,
     name,
     brand,
-    size,
+    size: nextSize,
     image_url: hit?.image_url ?? '',
     source: 'manual',
   });
 
   // Keep the pantry row's display name in step with the catalogue.
-  const pantryHit = await store.getPantryItem(barcode);
   if (pantryHit) {
-    await store.upsertPantryItem({ ...pantryHit, name, brand, size });
+    await store.upsertPantryItem({ ...pantryHit, name, brand, size: nextSize });
   }
 }

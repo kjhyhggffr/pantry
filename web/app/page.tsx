@@ -202,6 +202,7 @@ export default async function DashboardPage() {
                     {item.name}
                     {/* Text as well as color, so the hint survives any theme. */}
                     {isLowStock(item.qty) && <span className="low-tag">low</span>}
+                    <RenameForm item={item} />
                   </td>
                   <td className="muted">{item.brand}</td>
                   <td className="muted">{item.size}</td>
@@ -254,6 +255,27 @@ export default async function DashboardPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+/**
+ * Tucked behind a <details> so the table stays readable; opening it edits the
+ * name and brand in place. Same action as "Needs a name", so a rename is a
+ * manual product entry either way.
+ */
+function RenameForm({ item }: { item: PantryItem }) {
+  return (
+    <details className="rename">
+      <summary>Rename</summary>
+      <form action={renameProductAction}>
+        <input type="hidden" name="barcode" value={item.barcode} />
+        <input name="name" defaultValue={item.name} aria-label="Name" required />
+        <input name="brand" defaultValue={item.brand} placeholder="Brand" aria-label="Brand" />
+        <button type="submit" className="button small">
+          Save
+        </button>
+      </form>
+    </details>
   );
 }
 
