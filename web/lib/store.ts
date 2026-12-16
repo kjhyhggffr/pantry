@@ -55,6 +55,8 @@ export interface CartItem {
 export interface Store {
   getProduct(barcode: string): Promise<Product | null>;
   upsertProduct(product: Product): Promise<void>;
+  /** barcode -> photo URL for those of `barcodes` that have one. */
+  listProductImages(barcodes: string[]): Promise<Record<string, string>>;
 
   getPantryItem(barcode: string): Promise<PantryItem | null>;
   upsertPantryItem(item: PantryItem): Promise<void>;

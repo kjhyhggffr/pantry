@@ -251,6 +251,28 @@ describe('deletePantryItem', () => {
   });
 });
 
+describe('product photos', () => {
+  const PHOTO = 'https://images.openfoodfacts.org/images/products/590/051/230/0108/front_pl.24.200.jpg';
+
+  test('the Open Food Facts front photo is stored and survives a rename', async () => {
+    off = fakeOpenFoodFacts({ [PASSATA]: { name: 'Passata', image: PHOTO } });
+    await scan(PASSATA, 'in');
+    assert.equal(store.products.get(PASSATA)?.image_url, PHOTO);
+    await renameProduct(store, PASSATA, 'Tomato passata');
+    assert.equal(store.products.get(PASSATA)?.image_url, PHOTO);
+  });
+
+  test('listProductImages returns only barcodes that have a photo', async () => {
+    off = fakeOpenFoodFacts({ [PASSATA]: { name: 'Passata', image: PHOTO } });
+    await scan(PASSATA, 'in');
+    await scan(MYSTERY, 'in');
+    assert.deepEqual(await store.listProductImages([PASSATA, MYSTERY, '123']), {
+      [PASSATA]: PHOTO,
+    });
+    assert.deepEqual(await store.listProductImages([]), {});
+  });
+});
+
 describe('renameProduct', () => {
   test('renames the catalogue entry and the pantry row', async () => {
     await scan(MYSTERY, 'in');

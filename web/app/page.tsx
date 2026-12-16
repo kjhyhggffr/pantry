@@ -35,6 +35,7 @@ export default async function DashboardPage() {
   let pantry: PantryItem[] = [];
   let pending: CartItem[] = [];
   let recent: LogEntry[] = [];
+  let images: Record<string, string> = {};
   let loadError: string | null = null;
 
   try {
@@ -44,6 +45,9 @@ export default async function DashboardPage() {
       store.listPendingCart(),
       store.recentLog(12),
     ]);
+    // Pantry and queue rows do not carry the photo; it lives on the product.
+    const barcodes = [...new Set([...pantry, ...pending].map((row) => row.barcode))];
+    images = await store.listProductImages(barcodes);
   } catch (error) {
     loadError = error instanceof Error ? error.message : 'Could not reach the database';
   }
@@ -113,6 +117,7 @@ export default async function DashboardPage() {
           <table>
             <thead>
               <tr>
+                <th className="thumb-cell" />
                 <th>Item</th>
                 <th className="num">Qty</th>
                 <th>Barcode</th>
@@ -122,6 +127,9 @@ export default async function DashboardPage() {
             <tbody>
               {pending.map((item) => (
                 <tr key={item.id}>
+                  <td className="thumb-cell">
+                    <Thumb src={images[item.barcode]} alt={item.name} />
+                  </td>
                   <td>{item.name}</td>
                   <td className="num">{item.qty}</td>
                   <td className="code">{item.barcode}</td>
@@ -190,6 +198,7 @@ export default async function DashboardPage() {
           <PantryTable
             head={
               <tr>
+                <th className="thumb-cell" />
                 <th>Item</th>
                 <th>Brand</th>
                 <th>Size</th>
@@ -202,6 +211,9 @@ export default async function DashboardPage() {
               text: searchText(item),
               row: (
                 <tr className={isLowStock(item.qty) ? 'low' : undefined}>
+                  <td className="thumb-cell">
+                    <Thumb src={images[item.barcode]} alt={item.name} />
+                  </td>
                   <td>
                     {item.name}
                     {/* Text as well as color, so the hint survives any theme. */}
@@ -284,6 +296,26 @@ function RenameForm({ item }: { item: PantryItem }) {
         </button>
       </form>
     </details>
+  );
+}
+
+/**
+ * A fixed 40px box either way, so rows do not shift as photos arrive or when
+ * an item has none. Plain <img>: the files are already small thumbnails from
+ * Open Food Facts, so next/image would add a resize hop for nothing.
+ */
+function Thumb({ src, alt }: { src?: string; alt: string }) {
+  if (!src) return <span className="thumb thumb-empty" aria-hidden="true" />;
+  return (
+    <img
+      className="thumb"
+      src={src}
+      alt={alt}
+      width={40}
+      height={40}
+      loading="lazy"
+      decoding="async"
+    />
   );
 }
 

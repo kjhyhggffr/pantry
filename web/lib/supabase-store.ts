@@ -51,6 +51,18 @@ class SupabaseStore implements Store {
     );
   }
 
+  async listProductImages(barcodes: string[]) {
+    if (barcodes.length === 0) return {};
+    const rows = check(
+      await this.db
+        .from('products')
+        .select('barcode, image_url')
+        .in('barcode', barcodes)
+        .neq('image_url', ''),
+    ) as Pick<Product, 'barcode' | 'image_url'>[];
+    return Object.fromEntries(rows.map((row) => [row.barcode, row.image_url]));
+  }
+
   async getPantryItem(barcode: string) {
     return check(
       await this.db.from('pantry').select('*').eq('barcode', barcode).maybeSingle(),

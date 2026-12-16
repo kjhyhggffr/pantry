@@ -149,6 +149,31 @@ tr:last-child td {
   width: 60px;
 }
 
+.thumb-cell {
+  width: 48px;
+}
+
+/* Fixed box for photo and placeholder alike, so nothing jumps on load. */
+.thumb {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  object-fit: contain;
+}
+
+.thumb-empty {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--bg),
+    var(--bg) 6px,
+    var(--border) 6px,
+    var(--border) 7px
+  );
+}
+
 /* Running low: a tint of the "out" accent, so it follows the light/dark palette. */
 tr.low td {
   background: color-mix(in srgb, var(--accent-out) 10%, transparent);

@@ -17,6 +17,15 @@ export class MemoryStore implements Store {
     this.products.set(product.barcode, clone(product));
   }
 
+  async listProductImages(barcodes: string[]) {
+    const images: Record<string, string> = {};
+    for (const barcode of barcodes) {
+      const url = this.products.get(barcode)?.image_url;
+      if (url) images[barcode] = url;
+    }
+    return images;
+  }
+
   async getPantryItem(barcode: string) {
     return clone(this.pantry.get(barcode) ?? null);
   }
@@ -74,7 +83,7 @@ function clone<T>(value: T): T {
 
 /** A fetch that answers every Open Food Facts lookup from a fixed table. */
 export function fakeOpenFoodFacts(
-  known: Record<string, { name: string; brand?: string; size?: string }>,
+  known: Record<string, { name: string; brand?: string; size?: string; image?: string }>,
 ): { fetch: typeof fetch; calls: string[] } {
   const calls: string[] = [];
   const fake = (async (input: RequestInfo | URL) => {
@@ -85,7 +94,12 @@ export function fakeOpenFoodFacts(
     const body = hit
       ? {
           status: 1,
-          product: { product_name: hit.name, brands: hit.brand ?? '', quantity: hit.size ?? '' },
+          product: {
+            product_name: hit.name,
+            brands: hit.brand ?? '',
+            quantity: hit.size ?? '',
+            image_front_small_url: hit.image,
+          },
         }
       : { status: 0 };
     return new Response(JSON.stringify(body), { status: 200 });

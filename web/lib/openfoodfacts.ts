@@ -12,7 +12,8 @@ import type { Product, Store } from './store';
 export type Fetch = typeof fetch;
 
 const OFF_ENDPOINT = 'https://world.openfoodfacts.org/api/v2/product';
-const OFF_FIELDS = 'product_name,product_name_pl,brands,quantity,image_small_url';
+const OFF_FIELDS =
+  'product_name,product_name_pl,brands,quantity,image_front_small_url,image_small_url';
 
 /** Open Food Facts asks every client to identify itself. */
 const USER_AGENT =
@@ -72,7 +73,9 @@ async function fetchFromOpenFoodFacts(
       name: name.trim(),
       brand: (body.product.brands ?? '').split(',')[0].trim(),
       size: (body.product.quantity ?? '').trim(),
-      image_url: body.product.image_small_url ?? '',
+      // The ~200px front-of-pack shot: enough for a 40px thumbnail on any
+      // screen. image_small_url is the older name for (usually) the same file.
+      image_url: body.product.image_front_small_url || body.product.image_small_url || '',
       source: 'off',
     };
   } catch {
