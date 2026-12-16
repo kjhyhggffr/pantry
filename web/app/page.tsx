@@ -7,6 +7,7 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 
+import { isLowStock } from '@/lib/low-stock';
 import { MANUAL_MODE_COOKIE, parseManualMode } from '@/lib/manual-mode';
 import { UNKNOWN_PREFIX } from '@/lib/openfoodfacts';
 import { requireUser } from '@/lib/supabase-auth';
@@ -45,6 +46,7 @@ export default async function DashboardPage() {
 
   const inStock = pantry.filter((item) => item.qty > 0);
   const unnamed = pantry.filter((item) => item.name.startsWith(UNKNOWN_PREFIX));
+  const lowCount = inStock.filter((item) => isLowStock(item.qty)).length;
 
   const lastScan = recent.find((entry) => !entry.undone_at);
   const currentMode = lastScan?.direction === 'out' ? 'out' : 'in';
@@ -72,6 +74,12 @@ export default async function DashboardPage() {
           <h1>Pantry scanner</h1>
           <p className="muted">
             {inStock.length} items in stock &middot; {pending.length} queued for Frisco
+            {lowCount > 0 && (
+              <>
+                {' '}
+                &middot; <span className="low-count">{lowCount} running low</span>
+              </>
+            )}
           </p>
         </div>
         <div className="masthead-actions">
@@ -185,8 +193,12 @@ export default async function DashboardPage() {
             </thead>
             <tbody>
               {inStock.map((item) => (
-                <tr key={item.barcode}>
-                  <td>{item.name}</td>
+                <tr key={item.barcode} className={isLowStock(item.qty) ? 'low' : undefined}>
+                  <td>
+                    {item.name}
+                    {/* Text as well as color, so the hint survives any theme. */}
+                    {isLowStock(item.qty) && <span className="low-tag">low</span>}
+                  </td>
                   <td className="muted">{item.brand}</td>
                   <td className="muted">{item.size}</td>
                   <td className="num">{item.qty}</td>

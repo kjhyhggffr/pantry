@@ -149,6 +149,31 @@ tr:last-child td {
   width: 60px;
 }
 
+/* Running low: a tint of the "out" accent, so it follows the light/dark palette. */
+tr.low td {
+  background: color-mix(in srgb, var(--accent-out) 10%, transparent);
+}
+
+tr.low .num {
+  color: var(--accent-out);
+  font-weight: 600;
+}
+
+.low-tag {
+  margin-left: 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--accent-out);
+  border: 1px solid color-mix(in srgb, var(--accent-out) 40%, transparent);
+}
+
+.low-count {
+  color: var(--accent-out);
+}
+
 .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
