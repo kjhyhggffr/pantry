@@ -186,6 +186,15 @@ tr.low .num {
   justify-content: flex-end;
 }
 
+/* Square, fixed-width steppers so + and − line up row to row. */
+.button.small.qty-step {
+  width: 28px;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .button {
   font: inherit;
   font-size: 13px;

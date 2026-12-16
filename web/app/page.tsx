@@ -14,7 +14,9 @@ import { searchText } from '@/lib/search';
 import { requireUser } from '@/lib/supabase-auth';
 import { getStore } from '@/lib/supabase-store';
 import type { CartItem, LogEntry, PantryItem } from '@/lib/store';
+import { ADJUST_SOURCE } from '@/lib/pantry';
 import {
+  adjustQuantityAction,
   deleteItemAction,
   manualScanAction,
   renameProductAction,
@@ -50,7 +52,8 @@ export default async function DashboardPage() {
   const unnamed = pantry.filter((item) => item.name.startsWith(UNKNOWN_PREFIX));
   const lowCount = inStock.filter((item) => isLowStock(item.qty)).length;
 
-  const lastScan = recent.find((entry) => !entry.undone_at);
+  // +/- corrections are not scans, so they do not say which mode the scanner is in.
+  const lastScan = recent.find((entry) => !entry.undone_at && entry.source !== ADJUST_SOURCE);
   const currentMode = lastScan?.direction === 'out' ? 'out' : 'in';
 
   if (loadError) {
@@ -191,6 +194,7 @@ export default async function DashboardPage() {
                 <th>Brand</th>
                 <th>Size</th>
                 <th className="num">Qty</th>
+                <th />
               </tr>
             }
             rows={inStock.map((item) => ({
@@ -207,6 +211,10 @@ export default async function DashboardPage() {
                   <td className="muted">{item.brand}</td>
                   <td className="muted">{item.size}</td>
                   <td className="num">{item.qty}</td>
+                  <td className="row-actions">
+                    <QtyButton barcode={item.barcode} delta={-1} />
+                    <QtyButton barcode={item.barcode} delta={1} />
+                  </td>
                 </tr>
               ),
             }))}
@@ -276,6 +284,23 @@ function RenameForm({ item }: { item: PantryItem }) {
         </button>
       </form>
     </details>
+  );
+}
+
+/** One step of the +/- pair. Never queues for Frisco; Undo reverses it. */
+function QtyButton({ barcode, delta }: { barcode: string; delta: 1 | -1 }) {
+  return (
+    <form action={adjustQuantityAction}>
+      <input type="hidden" name="barcode" value={barcode} />
+      <input type="hidden" name="delta" value={delta} />
+      <button
+        type="submit"
+        className="button small ghost qty-step"
+        aria-label={delta > 0 ? 'Add one' : 'Remove one'}
+      >
+        {delta > 0 ? '+' : '\u2212'}
+      </button>
+    </form>
   );
 }
 

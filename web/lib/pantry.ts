@@ -15,7 +15,15 @@
 
 import { resolveProduct, type Fetch } from './openfoodfacts';
 import type { Mode } from './codes';
-import type { Store } from './store';
+import type { LogEntry, Store } from './store';
+
+/**
+ * scan_log source for the dashboard's +/- buttons. It is distinct from the
+ * plain 'dashboard' that typed-in barcodes use, because a typed-in OUT does
+ * queue for the cart and a - button does not, and undo has to tell the two
+ * apart.
+ */
+export const ADJUST_SOURCE = 'dashboard-adjust';
 
 export interface ScanResult {
   ok: true;
@@ -145,7 +153,9 @@ export async function undoLastScan(store: Store): Promise<UndoResult | NothingTo
     await store.upsertPantryItem({ ...row, qty: nextQty, last_seen: now });
   }
 
-  if (target.direction === 'out') {
+  // Only take back a cart unit this entry actually added; otherwise undoing a
+  // - button would shrink or cancel a real pending order for the same item.
+  if (queuedForCart(target)) {
     await unqueueFromCart(store, target.barcode);
   }
 
@@ -159,6 +169,49 @@ export async function undoLastScan(store: Store): Promise<UndoResult | NothingTo
     direction: target.direction,
     qty: nextQty,
   };
+}
+
+/** Whether recording this entry put a unit on the Frisco cart queue. */
+export function queuedForCart(entry: Pick<LogEntry, 'direction' | 'source'>): boolean {
+  return entry.direction === 'out' && entry.source !== ADJUST_SOURCE;
+}
+
+export interface AdjustResult {
+  barcode: string;
+  qty: number;
+  changed: boolean;
+}
+
+/**
+ * The dashboard's +/- buttons: correct a count by one without a scanner.
+ * Unlike an OUT scan, - never queues for the cart -- it fixes a miscount, it
+ * does not mean "bought the last one". Each real change is logged so Undo can
+ * reverse it; - at zero changes nothing and logs nothing, so there is no
+ * phantom entry for Undo to "reverse" into an extra unit.
+ */
+export async function adjustQuantity(
+  store: Store,
+  barcode: string,
+  delta: 1 | -1,
+): Promise<AdjustResult | null> {
+  const row = await store.getPantryItem(barcode);
+  if (!row) return null;
+
+  const nextQty = Math.max(0, row.qty + delta);
+  if (nextQty === row.qty) return { barcode, qty: row.qty, changed: false };
+
+  const now = new Date().toISOString();
+  await store.upsertPantryItem({ ...row, qty: nextQty, last_seen: now });
+  await store.appendLog({
+    ts: now,
+    direction: delta > 0 ? 'in' : 'out',
+    barcode,
+    name: row.name,
+    qty_after: nextQty,
+    source: ADJUST_SOURCE,
+  });
+
+  return { barcode, qty: nextQty, changed: true };
 }
 
 /**

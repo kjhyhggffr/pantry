@@ -10,7 +10,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 
 import { renameProduct } from '@/lib/openfoodfacts';
-import { deletePantryItem, recordScan, undoLastScan } from '@/lib/pantry';
+import { adjustQuantity, deletePantryItem, recordScan, undoLastScan } from '@/lib/pantry';
 import { requireUser } from '@/lib/supabase-auth';
 import { getStore } from '@/lib/supabase-store';
 import type { CartStatus } from '@/lib/store';
@@ -35,6 +35,17 @@ export async function deleteItemAction(formData: FormData): Promise<void> {
   if (!barcode) return;
 
   await deletePantryItem(getStore(), barcode);
+  revalidatePath('/');
+}
+
+export async function adjustQuantityAction(formData: FormData): Promise<void> {
+  await requireUser();
+  const barcode = String(formData.get('barcode') ?? '').trim();
+  const delta = String(formData.get('delta') ?? '');
+
+  if (!barcode || (delta !== '1' && delta !== '-1')) return;
+
+  await adjustQuantity(getStore(), barcode, delta === '1' ? 1 : -1);
   revalidatePath('/');
 }
 

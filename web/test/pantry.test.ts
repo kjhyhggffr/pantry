@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
 import { renameProduct } from '../lib/openfoodfacts';
-import { deletePantryItem, recordScan, undoLastScan } from '../lib/pantry';
+import {
+  ADJUST_SOURCE,
+  adjustQuantity,
+  deletePantryItem,
+  queuedForCart,
+  recordScan,
+  undoLastScan,
+} from '../lib/pantry';
 import { MemoryStore, fakeOpenFoodFacts } from './memory-store';
 
 const PASSATA = '5900512300108';
@@ -142,6 +149,78 @@ describe('undoLastScan', () => {
     assert.equal(store.pantry.get(PASSATA)!.qty, 0);
     const third = await undoLastScan(store);
     assert.equal(third.undone, false);
+  });
+});
+
+describe('adjustQuantity', () => {
+  test('+ adds one and logs it under the adjust source', async () => {
+    await scan(PASSATA, 'in');
+    const result = await adjustQuantity(store, PASSATA, 1);
+    assert.deepEqual(result, { barcode: PASSATA, qty: 2, changed: true });
+    assert.equal(store.pantry.get(PASSATA)!.qty, 2);
+    const entry = store.log.at(-1)!;
+    assert.deepEqual(
+      { direction: entry.direction, source: entry.source, qty_after: entry.qty_after },
+      { direction: 'in', source: ADJUST_SOURCE, qty_after: 2 },
+    );
+  });
+
+  test('- removes one and does not queue for the cart', async () => {
+    await scan(PASSATA, 'in');
+    await scan(PASSATA, 'in');
+    const result = await adjustQuantity(store, PASSATA, -1);
+    assert.equal(result?.qty, 1);
+    assert.equal(store.log.at(-1)!.direction, 'out');
+    assert.equal(store.cart.length, 0);
+  });
+
+  test('- at zero changes nothing and logs nothing', async () => {
+    await scan(PASSATA, 'out');
+    const logged = store.log.length;
+    const result = await adjustQuantity(store, PASSATA, -1);
+    assert.deepEqual(result, { barcode: PASSATA, qty: 0, changed: false });
+    assert.equal(store.log.length, logged);
+  });
+
+  test('an item not in the pantry is left alone', async () => {
+    assert.equal(await adjustQuantity(store, PASSATA, 1), null);
+    assert.equal(store.pantry.size, 0);
+    assert.equal(store.log.length, 0);
+  });
+
+  test('undoing + takes the unit back off', async () => {
+    await scan(PASSATA, 'in');
+    await adjustQuantity(store, PASSATA, 1);
+    await undoLastScan(store);
+    assert.equal(store.pantry.get(PASSATA)!.qty, 1);
+  });
+
+  test('undoing - restores stock without touching a real pending cart row', async () => {
+    await scan(PASSATA, 'in');
+    await scan(PASSATA, 'in');
+    await scan(PASSATA, 'out'); // a real OUT: one unit queued
+    await adjustQuantity(store, PASSATA, -1);
+    assert.equal(store.pantry.get(PASSATA)!.qty, 0);
+
+    await undoLastScan(store);
+    assert.equal(store.pantry.get(PASSATA)!.qty, 1);
+    assert.deepEqual(
+      { qty: store.cart[0].qty, status: store.cart[0].status },
+      { qty: 1, status: 'pending' },
+    );
+
+    // The next undo reaches the real OUT scan and cancels its cart unit.
+    await undoLastScan(store);
+    assert.equal(store.cart[0].status, 'cancelled');
+  });
+});
+
+describe('queuedForCart', () => {
+  test('only OUT entries that are not dashboard adjustments queued', () => {
+    assert.equal(queuedForCart({ direction: 'out', source: 'scanner' }), true);
+    assert.equal(queuedForCart({ direction: 'out', source: 'dashboard' }), true);
+    assert.equal(queuedForCart({ direction: 'out', source: ADJUST_SOURCE }), false);
+    assert.equal(queuedForCart({ direction: 'in', source: 'scanner' }), false);
   });
 });
 
