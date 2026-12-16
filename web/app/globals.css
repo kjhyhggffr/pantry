@@ -226,6 +226,11 @@ select {
   min-width: 0;
 }
 
+.search {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
 .manual {
   display: flex;
   flex-wrap: wrap;

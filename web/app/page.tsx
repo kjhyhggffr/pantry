@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { isLowStock } from '@/lib/low-stock';
 import { MANUAL_MODE_COOKIE, parseManualMode } from '@/lib/manual-mode';
 import { UNKNOWN_PREFIX } from '@/lib/openfoodfacts';
+import { searchText } from '@/lib/search';
 import { requireUser } from '@/lib/supabase-auth';
 import { getStore } from '@/lib/supabase-store';
 import type { CartItem, LogEntry, PantryItem } from '@/lib/store';
@@ -20,6 +21,7 @@ import {
   setQueueStatusAction,
   undoAction,
 } from './actions';
+import { PantryTable } from './pantry-table';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -182,18 +184,20 @@ export default async function DashboardPage() {
         {inStock.length === 0 ? (
           <p className="muted">Empty. Scan the PANTRY IN card and start scanning tins.</p>
         ) : (
-          <table>
-            <thead>
+          <PantryTable
+            head={
               <tr>
                 <th>Item</th>
                 <th>Brand</th>
                 <th>Size</th>
                 <th className="num">Qty</th>
               </tr>
-            </thead>
-            <tbody>
-              {inStock.map((item) => (
-                <tr key={item.barcode} className={isLowStock(item.qty) ? 'low' : undefined}>
+            }
+            rows={inStock.map((item) => ({
+              key: item.barcode,
+              text: searchText(item),
+              row: (
+                <tr className={isLowStock(item.qty) ? 'low' : undefined}>
                   <td>
                     {item.name}
                     {/* Text as well as color, so the hint survives any theme. */}
@@ -203,9 +207,9 @@ export default async function DashboardPage() {
                   <td className="muted">{item.size}</td>
                   <td className="num">{item.qty}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              ),
+            }))}
+          />
         )}
       </section>
 
