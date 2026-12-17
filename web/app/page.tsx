@@ -96,6 +96,10 @@ export default async function DashboardPage() {
           <span className={`mode mode-${currentMode}`}>
             last scan: {currentMode === 'out' ? 'cart out' : 'pantry in'}
           </span>
+          {/* A plain <a>: Link would try to client-navigate to a file download. */}
+          <a className="button ghost" href="/export" download>
+            Export CSV
+          </a>
           <Link className="button ghost" href="/barcodes">
             Print control barcodes
           </Link>
