@@ -26,7 +26,7 @@ export function requireToken(request: Request): void {
 }
 
 /** Constant-time comparison so the token can't be guessed a byte at a time. */
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) {

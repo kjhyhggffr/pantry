@@ -2,7 +2,8 @@
  * Every page except /login and the auth callback needs a signed-in,
  * allow-listed user. The machine endpoints (/api/scan, /api/queue) are left
  * out of the matcher entirely: they are guarded by SCANNER_TOKEN instead,
- * because the scanner has no browser to log in with.
+ * because the scanner has no browser to log in with. /api/health is left out
+ * too, for the daily Vercel Cron keep-alive (optionally guarded by CRON_SECRET).
  *
  * A failed magic link (Supabase `error` params in the query) is carried over
  * to /login as `?error=1` so the page can say so.
@@ -61,5 +62,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/scan|api/queue|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api/scan|api/queue|api/health|_next/static|_next/image|favicon.ico).*)'],
 };

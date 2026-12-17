@@ -93,7 +93,22 @@ If no email arrives, the login page now says why. Supabase's built-in mailer
 sends only a couple of emails an hour and only to members of the Supabase
 project's team, so set up custom SMTP (Authentication > Emails > SMTP Settings)
 for anyone else. A Free-plan Supabase project that sees no activity for a week
-is paused; resume it from the Supabase dashboard.
+is paused; resume it from the Supabase dashboard. The keep-alive cron below
+exists to stop that from happening in the first place.
+
+### Keeping Supabase awake
+
+`web/vercel.json` schedules a Vercel Cron job that calls `/api/health` once a
+day (06:00 UTC; the Hobby plan allows one run per day and may fire any time in
+that hour). The endpoint does one trivial read of the `products` table, which
+counts as database activity, and answers `{ "ok": true }`, or a bare 503 if the
+database is unreachable. Crons only run on the production deployment.
+
+Optionally add a `CRON_SECRET` environment variable (16+ random characters,
+e.g. `openssl rand -hex 32`). Vercel then sends it as
+`Authorization: Bearer <CRON_SECRET>` and the endpoint refuses calls without
+it. Without it the endpoint is open, which is harmless: it reveals nothing
+beyond "ok" or "not ok".
 
 ### 4. The listener
 
@@ -207,7 +222,8 @@ pantry stabilises. A lookup that fails never loses the scan; you just get
   an address on `ALLOWED_EMAILS` (enforced in `middleware.ts` and again in every
   server action). The machine endpoints `/api/scan` and `/api/queue` skip that
   and take `Authorization: Bearer $SCANNER_TOKEN` instead, because the scanner
-  has no browser. Vercel Authentication is off for production, so the listener
+  has no browser. `/api/health` skips the login too, for the daily keep-alive
+  cron. Vercel Authentication is off for production, so the listener
   can reach the API directly.
 - **Quantities are counts, not weights.** Half a bag of flour reads as one bag
   until you scan it out.
