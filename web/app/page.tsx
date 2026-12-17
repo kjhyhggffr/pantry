@@ -7,6 +7,7 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 
+import { formatTime } from '@/lib/format';
 import { isLowStock } from '@/lib/low-stock';
 import { MANUAL_MODE_COOKIE, parseManualMode } from '@/lib/manual-mode';
 import { UNKNOWN_PREFIX } from '@/lib/openfoodfacts';
@@ -100,6 +101,9 @@ export default async function DashboardPage() {
           <a className="button ghost" href="/export" download>
             Export CSV
           </a>
+          <Link className="button ghost" href="/history">
+            History
+          </Link>
           <Link className="button ghost" href="/barcodes">
             Print control barcodes
           </Link>
@@ -322,15 +326,4 @@ function QtyButton({ barcode, delta }: { barcode: string; delta: 1 | -1 }) {
       </button>
     </form>
   );
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }

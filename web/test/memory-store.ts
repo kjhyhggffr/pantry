@@ -1,6 +1,13 @@
 /** In-memory Store for tests: same contract as lib/supabase-store.ts, no network. */
 
-import type { CartItem, LogEntry, PantryItem, Product, Store } from '../lib/store';
+import {
+  FINISHED_STATUSES,
+  type CartItem,
+  type LogEntry,
+  type PantryItem,
+  type Product,
+  type Store,
+} from '../lib/store';
 
 export class MemoryStore implements Store {
   products = new Map<string, Product>();
@@ -74,6 +81,13 @@ export class MemoryStore implements Store {
   }
   async listPendingCart() {
     return this.cart.filter((c) => c.status === 'pending' && c.qty > 0).map(clone);
+  }
+  async listFinishedCart(limit: number) {
+    return this.cart
+      .filter((c) => FINISHED_STATUSES.includes(c.status) && c.qty > 0)
+      .sort((a, b) => b.id - a.id)
+      .slice(0, limit)
+      .map(clone);
   }
 }
 

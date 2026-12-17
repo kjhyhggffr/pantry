@@ -7,7 +7,14 @@ import 'server-only';
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-import type { CartItem, LogEntry, PantryItem, Product, Store } from './store';
+import {
+  FINISHED_STATUSES,
+  type CartItem,
+  type LogEntry,
+  type PantryItem,
+  type Product,
+  type Store,
+} from './store';
 
 let cached: Store | null = null;
 
@@ -146,6 +153,19 @@ class SupabaseStore implements Store {
         .eq('status', 'pending')
         .gt('qty', 0)
         .order('ts', { ascending: true }),
+    ) as CartItem[];
+  }
+
+  async listFinishedCart(limit: number) {
+    return check(
+      await this.db
+        .from('cart_queue')
+        .select('*')
+        .in('status', FINISHED_STATUSES)
+        // Undo cancels a row by taking it to zero; that was never a purchase decision.
+        .gt('qty', 0)
+        .order('id', { ascending: false })
+        .limit(limit),
     ) as CartItem[];
   }
 }

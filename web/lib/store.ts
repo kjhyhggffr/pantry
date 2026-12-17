@@ -10,6 +10,9 @@ import type { Mode } from './codes';
 export type ProductSource = 'off' | 'manual' | 'unknown';
 export type CartStatus = 'pending' | 'done' | 'failed' | 'cancelled';
 
+/** Queue rows that are settled one way or the other: what the History page lists. */
+export const FINISHED_STATUSES: CartStatus[] = ['done', 'cancelled'];
+
 export interface Product {
   barcode: string;
   name: string;
@@ -74,4 +77,6 @@ export interface Store {
   insertCartItem(item: Omit<CartItem, 'id'>): Promise<void>;
   updateCartItem(id: number, patch: Partial<Omit<CartItem, 'id'>>): Promise<void>;
   listPendingCart(): Promise<CartItem[]>;
+  /** Bought (done) and dropped (cancelled) rows, newest first, at most `limit`. */
+  listFinishedCart(limit: number): Promise<CartItem[]>;
 }
