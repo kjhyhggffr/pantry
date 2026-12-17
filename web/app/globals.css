@@ -458,3 +458,35 @@ select {
     page-break-inside: avoid;
   }
 }
+
+/* Sortable table headers: a bare button that looks like the header text. */
+.sort-header {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sort-header:hover,
+.sort-header.active {
+  color: var(--text);
+}
+
+/* Reserve the arrow's width so headers do not shift when it appears. */
+.sort-arrow {
+  display: inline-block;
+  width: 0.8em;
+}
+
+th.num .sort-header {
+  flex-direction: row-reverse;
+}
+
+.when {
+  white-space: nowrap;
+}

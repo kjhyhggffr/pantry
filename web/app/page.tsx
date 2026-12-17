@@ -197,19 +197,19 @@ export default async function DashboardPage() {
           <p className="muted">Empty. Scan the PANTRY IN card and start scanning tins.</p>
         ) : (
           <PantryTable
-            head={
-              <tr>
-                <th className="thumb-cell" />
-                <th>Item</th>
-                <th>Brand</th>
-                <th>Size</th>
-                <th className="num">Qty</th>
-                <th />
-              </tr>
-            }
+            columns={[
+              { className: 'thumb-cell' },
+              { label: 'Item', sortKey: 'name' },
+              { label: 'Brand' },
+              { label: 'Size' },
+              { label: 'Qty', className: 'num', sortKey: 'qty' },
+              { label: 'Last seen', className: 'when', sortKey: 'lastSeen' },
+              {},
+            ]}
             rows={inStock.map((item) => ({
               key: item.barcode,
               text: searchText(item),
+              sort: { name: item.name, qty: item.qty, lastSeen: item.last_seen },
               row: (
                 <tr className={isLowStock(item.qty) ? 'low' : undefined}>
                   <td className="thumb-cell">
@@ -224,6 +224,9 @@ export default async function DashboardPage() {
                   <td className="muted">{item.brand}</td>
                   <td className="muted">{item.size}</td>
                   <td className="num">{item.qty}</td>
+                  <td className="muted when">
+                    <time dateTime={item.last_seen}>{formatTime(item.last_seen)}</time>
+                  </td>
                   <td className="row-actions">
                     <QtyButton barcode={item.barcode} delta={-1} />
                     <QtyButton barcode={item.barcode} delta={1} />
