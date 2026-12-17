@@ -24,6 +24,7 @@ import {
   undoAction,
 } from './actions';
 import { PantryTable } from './pantry-table';
+import { Thumb } from './thumb';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -296,26 +297,6 @@ function RenameForm({ item }: { item: PantryItem }) {
         </button>
       </form>
     </details>
-  );
-}
-
-/**
- * A fixed 40px box either way, so rows do not shift as photos arrive or when
- * an item has none. Plain <img>: the files are already small thumbnails from
- * Open Food Facts, so next/image would add a resize hop for nothing.
- */
-function Thumb({ src, alt }: { src?: string; alt: string }) {
-  if (!src) return <span className="thumb thumb-empty" aria-hidden="true" />;
-  return (
-    <img
-      className="thumb"
-      src={src}
-      alt={alt}
-      width={40}
-      height={40}
-      loading="lazy"
-      decoding="async"
-    />
   );
 }
 
